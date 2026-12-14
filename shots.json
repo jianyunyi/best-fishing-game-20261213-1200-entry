@@ -1,6 +1,6 @@
 [
   {"name": "1-cover.jpg", "query": "?shot=cover&seed=7319"},
-  {"name": "2-bite.jpg", "query": "?shot=bite&seed=7319"},
-  {"name": "3-ledger.jpg", "query": "?shot=ledger&seed=7319"},
+  {"name": "2-bite.jpg", "query": "?shot=rain&seed=7319"},
+  {"name": "3-ledger.jpg", "query": "?shot=trophy&seed=7319"},
   {"name": "4-dusk.jpg", "query": "?shot=dusk&seed=7319"}
 ]

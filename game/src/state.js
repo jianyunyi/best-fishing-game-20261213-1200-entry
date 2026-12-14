@@ -10,7 +10,7 @@ import { recordCatch, purchaseGear, summarizeDay } from './economy.js';
 export function createDay(seed=20261213) {
   return {seed,seedHash:hashSeed(seed),rng:seededRandom(seed),phase:'menu',resumePhase:'aim',shot:null,
     time:DAY_START,elapsed:0,spot:0,boatX:SPOTS[0].x,targetBoatX:SPOTS[0].x,weather:weatherAt(DAY_START,seed),coins:0,earned:0,spent:0,
-    creel:[],ledger:[],caught:{},casts:0,bites:0,landed:0,luck:0,totalWeight:0,bestFish:null,
+    creel:[],ledger:[],caught:{},casts:0,bites:0,landed:0,streak:0,luck:0,totalWeight:0,bestFish:null,
     inventory:{rod:['willow'],line:['flax'],lure:['copper'],lantern:false},equipped:{rod:'willow',line:'flax',lure:'copper'},
     lure:{x:720,y:SURFACE+120,depth:0.4,targetDepth:0.4},cast:createCast(),fish:null,fight:null,lastCatch:null,
     landingFish:null,landingAge:0,creelPopAge:-1,impactAge:1,impactBig:false,impactShake:0,impactFlash:0,
@@ -53,6 +53,7 @@ export function actionPress(s) {
 export function actionRelease(s) {s.held=false;if(s.phase==='aim')releaseCast(s);}
 export function setSpot(s,index) {
   if(!['aim','wait','bite'].includes(s.phase)) return;
+  if(s.phase!=="aim")s.streak=0;
   s.spot=Math.max(0,Math.min(3,index));s.targetBoatX=SPOTS[s.spot].x;
   s.phase='aim';s.fish=null;s.fight=null;s.cast.charging=false;
   s.notice=SPOTS[s.spot].description;advanceClock(s,7);s.events.push({type:'row'});
@@ -80,6 +81,7 @@ export function releaseCatch(s) {
   s.events.push({type:'release'});if(s.time>=DAY_END)endDay(s);
 }
 function escapeFish(s,message) {
+  s.streak=0;
   s.phase='aim';s.fish=null;s.fight=null;s.cast.charging=false;s.held=false;s.notice=message;advanceClock(s,8);
   s.events.push({type:'escape',x:s.lure.x,y:SURFACE});
 }
@@ -125,7 +127,7 @@ export function updateDay(s,dt,input={}) {
     s.biteAge+=dt;s.fish.x+=(s.lure.x-s.fish.x)*dt*2;s.fish.y+=(s.lure.y-s.fish.y)*dt*2;
     if(s.biteAge>s.biteWindow)escapeFish(s,'Bait stolen. Hook when the float dives.');
   } else if(s.phase==='fight') {
-    const result=updateFight(s.fight,dt,held,{strength:getGear(s).line.strength,temper:s.fish.temper,weight:s.fish.weight,depth:s.lure.depth});
+    const result=updateFight(s.fight,dt,held,{strength:getGear(s).line.strength,temper:s.fish.temper,weight:s.fish.weight,depth:s.lure.depth,rain:s.weather==="rain"});
     positionFightingFish(s,dt);
     if(result==='snapped') {
       s.lostLures++;
@@ -138,43 +140,37 @@ export function updateDay(s,dt,input={}) {
   if(s.time>=DAY_END&&['aim','wait','bite'].includes(s.phase))endDay(s);
 }
 
-function stagedCatches(s,count=7) {
-  const ids=['minnow','perch','carp','pike','trout','perch','carp','trout'];
-  const weights=[0.32,0.67,1.6,3.8,1.55,0.6,2.05,2.7];
-  const values=[4,8,15,22,12,7,18,43];
-  for(let i=0;i<count;i++) {
-    const species=getSpecies(ids[i]),f=createFish(s.rng,species,700,410);f.weight=weights[i];f.length=Math.round(species.length[0]+(i%3)*8);
-    s.time=382+i*83;const row=recordCatch(s,f);s.coins+=values[i]-row.value;s.earned+=values[i]-row.value;row.value=values[i];
-  }
-  s.casts=count+4;s.bites=count+2;
-}
 export function stageShot(s,shot) {
-  s.shot=shot;s.elapsed=83.5;s.events=[];s.weather='calm';
-  if(shot==='bite') {
-    s.phase='bite';s.time=371;s.spot=0;s.boatX=310;s.coins=0;s.casts=1;s.bites=1;
-    s.lure={x:790,y:423,depth:0.32,targetDepth:0.32};s.fish=createFish(s.rng,getSpecies('carp'),830,430);
-    s.fish.weight=3.2;s.fish.length=58;s.fish.angle=-0.12;s.fish.facing=-1;s.biteAge=0.36;s.biteWindow=1.8;
-    s.tell='Small taps. A shadow turns. The float dives.';s.notice='';return s;
+  s.shot=shot;s.elapsed=83.5;s.events=[];s.weather="calm";
+  if(shot==="rain") {
+    s.time=710;s.weather="rain";s.spot=1;s.boatX=345;
+    s.cast.power=.94;s.cast.toX=1050;
+    launchCast(s);prepareFish(s);updateCastFlight(s,.54);
+    return s;
   }
-  stagedCatches(s,shot==='ledger'||shot==='dusk'?8:7);
-  s.spot=1;s.boatX=345;s.lure={x:900,y:245,depth:0.48,targetDepth:0.48};
-  if(shot==='ledger') {
-    s.ledger[s.ledger.length-1].value+=17;
-    s.phase='ledger';s.resumePhase='aim';s.time=1028;s.coins=86;s.earned=146;s.spent=60;
-    s.inventory.rod.push('ash');s.inventory.line.push('braid');s.equipped.rod='ash';s.equipped.line='braid';s.shopHighlight='stone';s.notice='A better line. A bigger story.';return s;
+  const history=[["minnow",.5],["perch",1.1],["carp",2.1],["pike",3.8],["trout",1.55],["perch",.8],["carp",2.45]];
+  for(const [id,weight] of history) {
+    if(s.landed===4)s.streak=0;
+    s.time=382+s.landed*83;
+    const fish=createFish(s.rng,getSpecies(id));
+    fish.weight=weight;fish.trophy=false;recordCatch(s,fish);
   }
-  if(shot==='dusk') {
-    s.time=1142;s.fish=createFish(s.rng,getSpecies('eel'),940,327);s.fish.weight=3.84;s.fish.length=106;s.fish.angle=-0.14;s.fish.jumping=true;
-    recordCatch(s,s.fish);
-    s.ledger[4].weight+=0.71;s.ledger[4].value+=53;
-    s.inventory.rod.push('ash');s.inventory.line.push('braid');s.inventory.lantern=true;s.equipped.rod='ash';s.equipped.line='braid';
-    s.phase='summary';s.time=1160;s.spot=3;s.boatX=330;s.coins=167;s.earned=251;s.spent=84;s.totalWeight=17.84;
-    s.summary={...summarizeDay(s),grade:'A',paid:true,coins:167,earned:251,profit:47,totalWeight:17.84};return s;
+  s.casts=12;s.bites=10;s.spot=1;s.boatX=345;
+  purchaseGear(s,"rod","ash");purchaseGear(s,"line","braid");
+  s.time=1028;
+  if(shot==="ledger") {s.phase="ledger";return s;}
+  if(shot==="trophy") {
+    s.fish={...createFish(s.rng,getSpecies("trout")),weight:3.62,length:64,trophy:true};
+    landFish(s);s.landingAge=.8;s.impactFlash=0;s.creelPopAge=-1;return s;
   }
-  s.phase='fight';s.time=1062;s.coins=86;s.earned=86;s.spent=0;s.casts=12;s.bites=10;
-  s.fish=createFish(s.rng,getSpecies('pike'),880,230);s.fish.weight=6.42;s.fish.length=101;s.fish.size=0.94;s.fish.trophy=true;s.fish.angle=-0.27;s.fish.facing=-1;s.fish.jumping=true;
-  s.fight={...createFight(s.fish,63),tension:0.73,redTime:0,distance:38,stamina:0.36,elapsed:12.4,progress:0.56,surge:true};
-  s.inventory.rod.push('ash');s.inventory.line.push('braid');s.spent=60;s.earned=146;
-  s.ledger[3].value+=30;s.ledger[4].value+=30;
-  s.equipped.rod='ash';s.equipped.line='braid';s.notice='';return s;
+  if(shot==="dusk") {
+    s.time=1142;s.spot=3;s.boatX=330;purchaseGear(s,"lantern","lantern");
+    recordCatch(s,{...createFish(s.rng,getSpecies("eel")),weight:3.84,length:110,trophy:true});
+    endDay(s);return s;
+  }
+  s.time=1062;s.spot=2;s.boatX=285;s.lure.x=905;
+  forceBite(s,"sturgeon");actionPress(s);
+  Object.assign(s.fish,{x:875,y:222,weight:17.52,length:199,size:.94,trophy:true,angle:.32,facing:-1,jumping:true});
+  Object.assign(s.fight,{tension:.83,distance:67,stamina:.56,elapsed:9.74,progress:1-67/s.fight.initialDistance,surge:true});
+  return s;
 }

@@ -29,11 +29,13 @@ function cloud(c,x,y,w,a) {
 }
 export function renderSky(c,s) {
   const p=lakePalette(s.time),t=s.elapsed||0,par=(s.spot||0)*13;
+  if(s.fight?.legendary)Object.assign(p,{sky:"#e95538",horizon:"#ffb74c",far:"#b95640",hill:"#703647"});
+  if(s.weather==="rain")Object.assign(p,{sky:"#13374f",horizon:"#78b5b8",far:"#306775",hill:"#214e60"});
   c.save();c.beginPath();c.rect(0,0,1280,SURFACE+8);c.clip();
   const sky=c.createLinearGradient(0,0,0,320);sky.addColorStop(0,p.sky);sky.addColorStop(.85,p.horizon);sky.addColorStop(1,p.light);
   c.fillStyle=sky;c.fillRect(0,0,1280,330);
   const dusk=s.time>1110,cover=s.shot==='cover',golden=s.time>=1020&&s.time<=1110;
-  const sunX=cover||golden?1040:1025-(s.time<700?120:0),sunY=dusk?163:cover||golden?250:175;
+  const sunX=dusk?620:cover||golden?953:1025-(s.time<700?120:0),sunY=dusk?146:cover||golden?189:175;
   const sunRadius=cover||golden?70:dusk?31:54;
   const halo=c.createRadialGradient(sunX,sunY,12,sunX,sunY,200);halo.addColorStop(0,dusk?'#f0d9bd55':'#ffebbd77');halo.addColorStop(1,'#ffddb000');
   c.fillStyle=halo;c.fillRect(sunX-220,sunY-220,440,440);
@@ -67,7 +69,13 @@ export function renderSky(c,s) {
     c.strokeStyle='#655f59';c.lineWidth=1.7;
     [[624,146,9],[655,158,6],[687,144,7]].forEach(([x,y,w])=>{c.beginPath();c.moveTo(x-w,y+3);c.quadraticCurveTo(x-w*.5,y-3,x,y+2);c.quadraticCurveTo(x+w*.5,y-3,x+w,y+2);c.stroke();});
   }
-  if(s.weather==='rain') {c.fillStyle='#647b8b28';c.fillRect(0,0,1280,330);c.strokeStyle='#dfeced50';c.lineWidth=1;for(let i=0;i<55;i++){const x=(i*89+t*90)%1300,y=(i*43+t*160)%330;c.beginPath();c.moveTo(x,y);c.lineTo(x-4,y+13);c.stroke();}}
+  if(s.weather==="rain") {
+    c.fillStyle="#123e5599";c.fillRect(0,0,1280,330);c.strokeStyle="#b3edff92";
+    for(let index=0;index<210;index++) {
+      const left=(index*173+1300-(t*175)%1300)%1300,top=(index*73+t*460)%350-28;
+      c.lineWidth=index%4?1:2;c.beginPath();c.moveTo(left,top);c.lineTo(left-10,top+26);c.stroke();
+    }
+  }
   if(dusk) {
     const vignette=c.createRadialGradient(640,340,200,640,340,790);
     vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(.68,'rgba(0,0,0,.16)');vignette.addColorStop(1,'rgba(0,0,0,.45)');

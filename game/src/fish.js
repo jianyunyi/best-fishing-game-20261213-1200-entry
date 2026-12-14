@@ -25,9 +25,11 @@ export function positionFightingFish(s,dt) {
   const run=Math.sin(fight.elapsed*1.8)*22;
   const x=s.boatX+100+fight.distance*7+run;
   const leap=Math.sin(fight.elapsed*1.45);
-  f.jumping=f.species.rarity>=2&&leap>0.87;
+  const rising=f.species.rarity>=2&&leap>0.87;
+  if(fight.legendary&&rising&&!f.jumping)s.events.push({type:"splash",x:f.x,y:SURFACE});
+  f.jumping=rising;
   const y=f.jumping?SURFACE-30-(leap-0.87)*520:SURFACE+55+Math.sin(fight.elapsed*1.1)*42;
   f.x+=(Math.min(1120,x)-f.x)*Math.min(1,dt*5); f.y+=(y-f.y)*Math.min(1,dt*6);
-  f.angle=f.jumping?-0.32:Math.sin(fight.elapsed*2)*0.12;
+  f.angle=f.jumping?.32:Math.sin(fight.elapsed*2)*0.12;
   f.facing=-1;
 }

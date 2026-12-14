@@ -35,6 +35,11 @@ During a fight, hold to reel and release to ease the strain. Reel through the ca
 
 ## The lake and its inhabitants
 
+- **Legendary encounter.** Fish deep at golden hour for Old Mother. Her gold banner and pulsing tension gauge signal a long fight. Give line through each surge.
+- **Rain showers.** Watch for diagonal streaks and rising shadows. Bites take 20% less time, and tension rises and falls 25% faster on a wet line.
+- **Catch streaks.** The flame counts consecutive landings. Each after the first adds 10% of base value, up to a 50% bonus. A release keeps the streak but returns the coins. Losing a fish or abandoning a cast resets the streak.
+- **Records.** Match or beat the best weight for a species that day to earn an illustrated record card. The journal tracks released fish too.
+
 | Spot | Fish and strategy |
 | --- | --- |
 | Reed Shallows | Ember Minnow, Reed Perch and Moon Carp. Quick dawn bites; light tackle and a shallow fly. |
@@ -60,7 +65,7 @@ MAKEFUN_OUTPUT_DIR=out node main.ts
 
 `main.ts` copies `game/` and `screenshots/` beside itself into the output directory, then uses the unchanged make.fun vendor to write the canonical dossier. Its caps match this bounty. Identical inputs produce identical dossier bytes.
 
-The repository-level `../shots.mjs` captures the four deterministic query modes listed in `shots.json` using the workspace’s Playwright. `?shot=cover|bite|ledger|dusk&seed=7319` selects an intentionally staged, frozen composition from the same renderer and state model. Normal play is never frozen. `../smoke.mjs` exercises the browser fishing loop and rejects page errors and external requests.
+From `entry/`, run `node ../shots.mjs` to capture the four deterministic frames in `shots.json`. The `cover`, `rain`, `trophy` and `dusk` modes stage frozen scenes with the live renderer and simulation. Use `?shot=ledger&seed=7319` to inspect the journal separately. Normal play is never frozen. `node ../smoke.mjs` exercises the browser fishing loop and rejects page errors and external requests.
 
 ## Technical notes
 

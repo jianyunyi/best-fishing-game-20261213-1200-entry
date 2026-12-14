@@ -106,31 +106,50 @@ function weatherIcon(ctx, x, y, type) {
 }
 
 function topbar(ctx, s) {
-  panel(ctx, 28, 22, 1224, 79, .91);
-  spaced(ctx, 'EMBERLINE', 52, 58, 24, CREAM, 3);
-  spaced(ctx, 'ONE DAY ON GLASSMERE', 54, 81, 9, GOLD, 2.1);
-  rule(ctx, 337, 40, 1, 'rgba(255,231,177,.2)');
-  drawSunClock(ctx, s);
-  text(ctx, clock(s.time), 445, 68, 32, CREAM, true);
-  weatherIcon(ctx, 574, 58, s.weather);
-  text(ctx, s.weather === 'rain' ? 'Light rain' : s.weather === 'breeze' ? 'Breeze' : 'Calm', 598, 66, 16, MUTED);
-  text(ctx, 'DOCK FEE', 751, 44, 10, GOLD, false, 'left', 650);
-  text(ctx, `${Math.round(s.coins || 0)}`, 750, 73, 32, CREAM, true);
-  text(ctx, '/ 120', 807, 72, 22, MUTED, true);
-  ctx.fillStyle = '#425755'; rounded(ctx, 872, 55, 127, 7, 4); ctx.fill();
-  ctx.fillStyle = GOLD; rounded(ctx, 872, 55, 127 * Math.min(1, (s.coins || 0) / 120), 7, 4); ctx.fill();
-  text(ctx, 'COINS', 872, 80, 10, MUTED);
-  const landing = Math.max(0, Number(s.landingAge || 0));
-  const pop = s.phase === 'landed' && landing < .5 ? 1 + .4 * (1 - landing / .5) : 1;
-  const rock = s.phase === 'landed' && landing < .8 ? Math.sin(landing * 18) * (1 - landing / .8) * Math.PI / 30 : 0;
-  ctx.save(); ctx.translate(1074, 61); ctx.rotate(rock); ctx.translate(-1074, -61);
-  ctx.strokeStyle = GOLD; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(1057, 51); ctx.lineTo(1062, 73); ctx.lineTo(1086, 73); ctx.lineTo(1092, 51); ctx.closePath(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(1074, 50, 10, Math.PI, 0); ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.translate(1119, 61); ctx.scale(pop, pop); ctx.translate(-1119, -61);
-  text(ctx, `${s.creel?.length || 0}`, 1104, 73, 32, CREAM, true); ctx.restore();
-  text(ctx, 'IN CREEL', 1140, 66, 11, MUTED, false, 'left', 600);
-  text(ctx, 'TAB  journal', 1231, 89, 10, GOLD, false, 'right');
+  panel(ctx, 28, 18, 1224, 64, .92);
+  ctx.save();
+  if(s.phase!=="summary") {
+    ctx.shadowColor="#FF7A1A";ctx.shadowBlur=10;
+    ctx.strokeStyle="#FFB347";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(52,67);
+    for(let wave=0;wave<8;wave++)ctx.quadraticCurveTo(63+wave*22,wave%2?71:63,74+wave*22,67);
+    ctx.stroke();
+  }
+  spaced(ctx, "EMBERLINE", 52, 58, 24, CREAM, 3);
+  ctx.restore();
+  text(ctx, clock(s.time), 292, 60, 29, CREAM, true);
+  weatherIcon(ctx, 434, 49, s.weather);
+  text(ctx, s.weather === "rain" ? "Rain — fish rise" : SPOTS[s.spot].name, 460, 58, 23, MUTED);
+  if (s.streak) {
+    ctx.save();ctx.translate(738,49);ctx.fillStyle="#ff8445";
+    ctx.beginPath();ctx.moveTo(-12,-6);ctx.bezierCurveTo(-2,2,0,-13,-3,-21);
+    ctx.bezierCurveTo(35,14,-14,29,-12,-6);ctx.fill();
+    ctx.fillStyle=GOLD;ctx.beginPath();ctx.ellipse(1,8,6,8,0,0,Math.PI*2);ctx.fill();ctx.restore();
+    text(ctx, `×${s.streak}`, 761, 59, 27, GOLD, false, "left", 700);
+  }
+  text(ctx, `${s.coins} / 120 coins`, 858, 58, 23, GOLD);
+  text(ctx, "Tab · Journal", 1225, 58, 21, CREAM, false, "right");
+}
+
+function encounter(ctx,s) {
+  const shade=ctx.createRadialGradient(640,300,265,640,300,766);
+  shade.addColorStop(0,"#021c2900");shade.addColorStop(1,"#021224dc");
+  ctx.fillStyle=shade;ctx.fillRect(0,0,1280,720);
+  const pulse=.5+.5*Math.sin(s.fight.elapsed*9);
+  ctx.save();ctx.translate(640,452);
+  const foil=ctx.createLinearGradient(-340,0,340,0);
+  foil.addColorStop(0,"#d58536");foil.addColorStop(.5,"#fff0a9");foil.addColorStop(1,"#e39541");
+  ctx.fillStyle=foil;ctx.strokeStyle="#ffe7a2";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-340,-36);ctx.lineTo(340,-36);ctx.lineTo(312,0);ctx.lineTo(340,36);ctx.lineTo(-340,36);ctx.lineTo(-312,0);ctx.closePath();ctx.fill();ctx.stroke();
+  text(ctx,"LEGENDARY — OLD MOTHER",0,12,36,"#372419",true,"center",700);
+  ctx.restore();
+  panel(ctx,160,574,500,97,.94);
+  text(ctx,"TENSION",182,602,21,GOLD,false,"left",700);
+  text(ctx,s.fight.tension>.74?"Ease off!":"Hold to reel",638,602,25,CREAM,true,"right");
+  ctx.save();ctx.shadowColor="#ff9843";ctx.shadowBlur=8+pulse*22;
+  ctx.fillStyle="#415862";rounded(ctx,182,612,456,14,7);ctx.fill();
+  ctx.fillStyle=`rgb(255,${140+75*pulse},75)`;rounded(ctx,182,612,456*Math.min(1,s.fight.tension),14,7);ctx.fill();ctx.restore();
+  ctx.fillStyle="#ff6857";ctx.fillRect(597,608,5,22);
+  text(ctx,`${Math.round(s.fight.distance)} m left   ·   ${Math.round(s.fight.stamina*100)}% stamina`,410,656,22,MUTED,false,"center");
 }
 
 function spotPlate(ctx, s) {
@@ -382,6 +401,18 @@ function landed(ctx, s) {
   const c = s.lastCatch || s.fish;
   if (!c) return;
   const sp = speciesOf(c);
+  if(c.record) {
+    panel(ctx,497,115,650,547,.96);
+    ctx.save();ctx.translate(822,115+70);ctx.rotate(-.045);
+    ctx.strokeStyle=GOLD;ctx.lineWidth=3;ctx.strokeRect(-155,-32,310,60);
+    text(ctx,"NEW RECORD",0,11,36,GOLD,false,"center",800);ctx.restore();
+    drawFish(ctx,sp,822,349,sp.id==="pike"?2.45:sp.id==="carp"?2.55:3,-.075,{trophy:true});
+    text(ctx,sp.name,822,485,42,CREAM,true,"center");
+    text(ctx,`${c.weight.toFixed(2)} kg   ·   +${c.value} coins`,822,548,44,GOLD,true,"center",700);
+    button(ctx,"KEEP  [Enter]",523,579,282,54,{type:"keep"},true);
+    button(ctx,"RELEASE  [X]  +luck",839,579,282,54,{type:"release"});
+    return;
+  }
   panel(ctx, 405, 247, 531, 353, .97);
   spaced(ctx, c.isNew || c.newSpecies ? 'A NEW PAGE IN THE JOURNAL' : 'A GOOD FISH, WELL FOUGHT', 446, 279, 10, GOLD, 2);
   fishIcon(ctx, sp, 668, 339, 1.05);
@@ -393,35 +424,22 @@ function landed(ctx, s) {
   button(ctx, 'RELEASE [X]  ·  +luck', 680, 523, 228, 48, { type: 'release' });
 }
 
-function summary(ctx, s) {
-  ctx.fillStyle = 'rgba(13,22,39,.2)'; ctx.fillRect(0, 0, 1280, 720);
-  paper(ctx, 678, 161, 526, 466);
-  spaced(ctx, 'THE LAST LIGHT ON GLASSMERE', 712, 197, 10, '#806a4b', 1.8);
-  text(ctx, 'A day to remember.', 709, 244, 37, INK, true);
-  const rows = caughtRows(s), kg = rows.reduce((sum, c) => sum + Number(c.weight || 0), 0);
-  const discovered = new Set(rows.map(c => speciesOf(c).id));
-  const sum = s.summary || {};
-  const grade = sum.grade || (s.coins >= 220 ? 'S' : s.coins >= 120 ? 'A' : s.coins >= 80 ? 'B' : 'C');
-  ctx.save(); ctx.translate(1110, 314); ctx.rotate(-.12);
-  ctx.strokeStyle = '#a66545'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 49, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, 43, 0, Math.PI * 2); ctx.stroke();
-  text(ctx, grade, 0, 20, 59, '#a66545', true, 'center'); ctx.restore();
-  text(ctx, `${Math.round(s.coins || 0)} coins`, 713, 309, 39, INK, true);
-  text(ctx, s.coins >= 120 ? 'DOCK FEE PAID  ✓' : `${120 - (s.coins || 0)} COINS SHORT`, 716, 337, 13, s.coins >= 120 ? '#55795b' : '#a66545', false, 'left', 650);
-  rule(ctx, 714, 359, 454, '#b7a178');
-  text(ctx, `${sum.landed ?? s.landed ?? rows.length}`, 716, 404, 32, INK, true);
-  text(ctx, 'FISH LANDED', 716, 426, 10, '#877451');
-  text(ctx, `${Number(sum.totalWeight ?? kg).toFixed(2)} kg`, 864, 404, 32, INK, true);
-  text(ctx, 'TOTAL WEIGHT', 864, 426, 10, '#877451');
-  text(ctx, `${sum.species ?? discovered.size} / 8`, 1052, 404, 32, INK, true);
-  text(ctx, 'SPECIES', 1052, 426, 10, '#877451');
-  const best = sum.bestFish || rows.reduce((b, c) => !b || c.weight > b.weight ? c : b, null);
-  text(ctx, 'FISH OF THE DAY', 716, 464, 10, '#877451');
-  text(ctx, best ? `${speciesOf(best).name}  ·  ${Number(best.weight).toFixed(2)} kg` : 'The one that got away.', 716, 492, 22, INK, true);
-  button(ctx, 'FISH ANOTHER DAY  →', 714, 536, 453, 49, { type: 'restart' }, true);
-  text(ctx, 'The lantern will be waiting.', 940, 608, 13, '#8a7956', true, 'center');
-  text(ctx, 'Goodnight, Glassmere.', 74, 490, 43, '#f6dcae', true);
-  spaced(ctx, 'THE WATER KEEPS ITS STORIES.', 77, 519, 10, '#c7bfc8', 2.1);
+function summary(ctx,s) {
+  const sum=s.summary;
+  paper(ctx,837,132,404,506);
+  text(ctx,"Last light",870,202,42,INK,true);
+  ctx.save();ctx.translate(1161,210);ctx.rotate(-.14);ctx.strokeStyle="#ac5031";ctx.lineWidth=3;
+  for(const radius of [43,49]) {ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();}
+  text(ctx,sum.grade,0,21,61,"#ac5031",true,"center",700);ctx.restore();
+  text(ctx,`${s.coins} coins`,870,271,42,INK,true);
+  text(ctx,sum.paid?"DOCK FEE PAID  ✓":`${sum.short} COINS SHORT`,870,310,22,sum.paid?"#446a49":"#a66545",false,"left",700);
+  rule(ctx,870,336,336);
+  text(ctx,`${sum.landed} landed  ·  ${sum.species} / 8 species`,870,381,25,INK,true);
+  text(ctx,`${sum.totalWeight.toFixed(2)} kg in the creel`,870,421,25,INK,true);
+  text(ctx,"FISH OF THE DAY",870,479,19,"#805232",false,"left",700);
+  text(ctx,sum.bestFish?`${sum.bestFish.species.name} · ${sum.bestFish.weight.toFixed(2)} kg`:"The one that got away",870,516,22,INK,true);
+  button(ctx,"FISH ANOTHER DAY  →",869,550,340,55,{type:"restart"},true);
+  text(ctx,"Goodnight, Glassmere.",79,617,53,CREAM,true);
 }
 
 function help(ctx) {
@@ -454,16 +472,23 @@ export function renderHUD(ctx, s) {
   ctx.save();
   if (s.phase === 'menu') menu(ctx, s);
   else {
+    if(s.phase==="fight"&&s.fight.legendary)encounter(ctx,s);
     topbar(ctx, s);
+    if(s.phase==="cast") {
+      panel(ctx,356,518,568,105,.94);
+      text(ctx,`CAST POWER   ${Math.round(s.cast.power*100)}%`,640,562,26,GOLD,false,"center",700);
+      ctx.fillStyle="#47676c";rounded(ctx,397,582,486,16,8);ctx.fill();
+      ctx.fillStyle=GOLD;rounded(ctx,397,582,486*s.cast.power,16,8);ctx.fill();
+    }
     if (s.phase === 'ledger') renderLedger(ctx, s);
     else if (s.phase === 'summary') summary(ctx, s);
-    else {
+    else if(s.phase==="landed")landed(ctx,s);
+    else if(s.phase!=="cast"&&!s.fight?.legendary) {
       spotPlate(ctx, s);
       tensionGauge(ctx, s);
       powerGauge(ctx, s);
       prompt(ctx, s);
       footer(ctx, s);
-      if (s.phase === 'landed') landed(ctx, s);
     }
   }
   if (s.muted) text(ctx, 'SOUND OFF  [M]', 1230, 119, 10, '#c8d1c1', false, 'right');

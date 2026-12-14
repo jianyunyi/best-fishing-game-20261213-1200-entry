@@ -3,7 +3,11 @@ import { DOCK_FEE, RODS, LINES, LURES, LANTERN } from './config.js';
 export function fishValue(fish) { return Math.round(fish.weight*fish.species.value*(fish.trophy?1.2:1)); }
 export function recordCatch(s,fish,released=false) {
   const first=!s.caught[fish.species.id];
-  const entry={id:s.ledger.length+1,time:s.time,species:fish.species,weight:fish.weight,length:fish.length,value:released?0:fishValue(fish),released,trophy:fish.trophy,newSpecies:first};
+  const record=fish.weight>=(s.caught[fish.species.id]?.best||0);
+  s.streak++;
+  const multiplier=1+Math.min(5,s.streak-1)*.1;
+  const value=released?0:Math.round(fishValue(fish)*multiplier);
+  const entry={id:s.ledger.length+1,time:s.time,species:fish.species,weight:fish.weight,length:fish.length,value,released,trophy:fish.trophy,newSpecies:first,record,multiplier};
   s.ledger.push(entry);s.landed++;
   s.caught[fish.species.id]={count:(s.caught[fish.species.id]?.count||0)+1,best:Math.max(fish.weight,s.caught[fish.species.id]?.best||0)};
   if(released) s.luck=Math.min(1.6,s.luck+0.25);

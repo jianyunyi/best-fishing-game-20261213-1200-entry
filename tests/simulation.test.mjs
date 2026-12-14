@@ -9,6 +9,7 @@ import { createFight, updateFight } from '../game/src/fight.js';
 import { createDay, startDay, startCharge, releaseCast, updateDay, forceBite, actionPress, keepCatch, releaseCatch, stageShot, setSpot } from '../game/src/state.js';
 import { recordCatch, summarizeDay, purchaseGear } from '../game/src/economy.js';
 import './landing.test.mjs';
+import './encounters.test.mjs';
 import './render-labels.test.mjs';
 import './sonar.test.mjs';
 

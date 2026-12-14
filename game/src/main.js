@@ -12,7 +12,7 @@ const ctx = canvas.getContext('2d', { alpha: false });
 const params = new URLSearchParams(location.search);
 let state = day.createDay(params.get('seed') || 7319);
 const photograph = params.get('shot');
-if (['cover', 'bite', 'ledger', 'dusk'].includes(photograph)) day.stageShot(state, photograph);
+if (['cover', 'rain', 'trophy', 'ledger', 'dusk'].includes(photograph)) day.stageShot(state, photograph);
 const particles = createParticles();
 let particleRandom = seededRandom(`${state.seed}:water-traces`);
 const input = { held: false, aimX: 850, aimY: 350 };
